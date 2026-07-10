@@ -1,0 +1,2 @@
+# This file keeps the temp/ directory in version control.
+# Temporary processing files are excluded via .gitignore.

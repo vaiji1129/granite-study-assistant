@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{# =========================================================================
+   templates/index.html – Homepage / Landing Page
+   =========================================================================
+   Extends base.html.
+   Sections:
+     1. Hero
+     2. Feature Cards
+     3. How It Works (static steps)
+   ========================================================================= #}
+
+{% block title %}Home – Granite Study Assistant{% endblock %}
+
+{% block content %}
+
+  <!-- ================================================================== -->
+  <!-- HERO SECTION                                                         -->
+  <!-- ================================================================== -->
+  <section class="hero-section d-flex align-items-center">
+    <div class="container text-center py-5">
+
+      <!-- Logo placeholder -->
+      <div class="hero-logo-wrapper mb-4">
+        <div class="hero-logo mx-auto d-flex align-items-center justify-content-center">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <h1 class="hero-title mb-3">
+        Granite Study Assistant
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="hero-subtitle mb-4">
+        AI-powered learning assistant using IBM Granite
+      </p>
+
+      <!-- Tagline badges -->
+      <div class="d-flex flex-wrap justify-content-center gap-2 mb-5">
+        <span class="badge badge-feature">
+          <i class="bi bi-youtube me-1"></i>YouTube Learning
+        </span>
+        <span class="badge badge-feature">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDF Analysis
+        </span>
+        <span class="badge badge-feature">
+          <i class="bi bi-chat-dots me-1"></i>AI Chat
+        </span>
+        <span class="badge badge-feature">
+          <i class="bi bi-card-list me-1"></i>Flashcards &amp; Quiz
+        </span>
+      </div>
+
+      <!-- CTA buttons -->
+      <div class="d-flex flex-wrap justify-content-center gap-3">
+        <a href="#features" class="btn btn-primary btn-lg btn-hero px-4">
+          <i class="bi bi-rocket-takeoff me-2"></i>Explore Features
+        </a>
+        <a href="{{ url_for('main.about') }}" class="btn btn-outline-secondary btn-lg px-4">
+          <i class="bi bi-info-circle me-2"></i>Learn More
+        </a>
+      </div>
+
+    </div>
+  </section>
+  <!-- END HERO -->
+
+  <!-- ================================================================== -->
+  <!-- FEATURE CARDS                                                        -->
+  <!-- ================================================================== -->
+  <section id="features" class="features-section py-5 bg-light">
+    <div class="container">
+
+      <!-- Section heading -->
+      <div class="text-center mb-5">
+        <span class="section-label text-primary fw-600 text-uppercase letter-spacing-1">
+          What You Can Do
+        </span>
+        <h2 class="section-title mt-2">Powerful Learning Features</h2>
+        <p class="section-subtitle text-muted mx-auto">
+          Everything you need to study smarter — powered by IBM Granite AI.
+          Features are being rolled out phase by phase.
+        </p>
+      </div>
+
+      <!-- Cards grid -->
+      <div class="row g-4 justify-content-center">
+
+        <!-- Card 1 – YouTube Learning -->
+        <div class="col-sm-6 col-xl-3">
+          <div class="feature-card card h-100 border-0 rounded-4 shadow-sm text-center p-4">
+            <div class="card-icon-wrapper mb-3 mx-auto bg-danger-subtle rounded-circle">
+              <i class="bi bi-youtube text-danger fs-2"></i>
+            </div>
+            <h5 class="card-title fw-600 mb-2">YouTube Learning</h5>
+            <p class="card-text text-muted small mb-4">
+              Paste any YouTube URL and get an AI-generated summary,
+              key points, and study notes — instantly.
+            </p>
+            <a href="#" class="btn btn-outline-danger btn-sm rounded-pill coming-soon-btn mt-auto">
+              <i class="bi bi-clock me-1"></i>Coming Soon
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 2 – PDF Learning -->
+        <div class="col-sm-6 col-xl-3">
+          <div class="feature-card card h-100 border-0 rounded-4 shadow-sm text-center p-4">
+            <div class="card-icon-wrapper mb-3 mx-auto bg-warning-subtle rounded-circle">
+              <i class="bi bi-file-earmark-pdf text-warning fs-2"></i>
+            </div>
+            <h5 class="card-title fw-600 mb-2">PDF Learning</h5>
+            <p class="card-text text-muted small mb-4">
+              Upload any PDF — textbook, paper, or lecture notes — and
+              let Granite extract insights and answer your questions.
+            </p>
+            <a href="#" class="btn btn-outline-warning btn-sm rounded-pill coming-soon-btn mt-auto">
+              <i class="bi bi-clock me-1"></i>Coming Soon
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 3 – AI Chat -->
+        <div class="col-sm-6 col-xl-3">
+          <div class="feature-card card h-100 border-0 rounded-4 shadow-sm text-center p-4">
+            <div class="card-icon-wrapper mb-3 mx-auto bg-success-subtle rounded-circle">
+              <i class="bi bi-chat-dots text-success fs-2"></i>
+            </div>
+            <h5 class="card-title fw-600 mb-2">AI Chat</h5>
+            <p class="card-text text-muted small mb-4">
+              Have a real-time conversation with IBM Granite.
+              Ask anything about your study material and get clear answers.
+            </p>
+            <a href="#" class="btn btn-outline-success btn-sm rounded-pill coming-soon-btn mt-auto">
+              <i class="bi bi-clock me-1"></i>Coming Soon
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 4 – Flashcards & Quiz -->
+        <div class="col-sm-6 col-xl-3">
+          <div class="feature-card card h-100 border-0 rounded-4 shadow-sm text-center p-4">
+            <div class="card-icon-wrapper mb-3 mx-auto bg-primary-subtle rounded-circle">
+              <i class="bi bi-card-list text-primary fs-2"></i>
+            </div>
+            <h5 class="card-title fw-600 mb-2">Flashcards &amp; Quiz</h5>
+            <p class="card-text text-muted small mb-4">
+              Automatically generate flashcards and multiple-choice quizzes
+              from any content to reinforce your learning.
+            </p>
+            <a href="#" class="btn btn-outline-primary btn-sm rounded-pill coming-soon-btn mt-auto">
+              <i class="bi bi-clock me-1"></i>Coming Soon
+            </a>
+          </div>
+        </div>
+
+      </div><!-- /.row -->
+    </div><!-- /.container -->
+  </section>
+  <!-- END FEATURES -->
+
+  <!-- ================================================================== -->
+  <!-- HOW IT WORKS                                                         -->
+  <!-- ================================================================== -->
+  <section class="how-section py-5">
+    <div class="container">
+
+      <div class="text-center mb-5">
+        <span class="section-label text-primary fw-600 text-uppercase letter-spacing-1">
+          Simple Workflow
+        </span>
+        <h2 class="section-title mt-2">How It Works</h2>
+        <p class="section-subtitle text-muted mx-auto">
+          Three simple steps to transform any content into a personalised study session.
+        </p>
+      </div>
+
+      <div class="row g-4 justify-content-center">
+
+        <!-- Step 1 -->
+        <div class="col-md-4">
+          <div class="step-card text-center p-4">
+            <div class="step-number mx-auto mb-3">1</div>
+            <h5 class="fw-600 mb-2">Provide Your Content</h5>
+            <p class="text-muted small">
+              Paste a YouTube link or upload a PDF document.
+              We'll take it from there.
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="col-md-4">
+          <div class="step-card text-center p-4">
+            <div class="step-number step-number--accent mx-auto mb-3">2</div>
+            <h5 class="fw-600 mb-2">IBM Granite Analyses It</h5>
+            <p class="text-muted small">
+              Our IBM Granite-powered engine reads and understands
+              your material in seconds.
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="col-md-4">
+          <div class="step-card text-center p-4">
+            <div class="step-number step-number--success mx-auto mb-3">3</div>
+            <h5 class="fw-600 mb-2">Learn Effectively</h5>
+            <p class="text-muted small">
+              Receive summaries, chat with AI, test yourself with quizzes,
+              and review with flashcards.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+  <!-- END HOW IT WORKS -->
+
+  <!-- ================================================================== -->
+  <!-- CALL TO ACTION BANNER                                                -->
+  <!-- ================================================================== -->
+  <section class="cta-section py-5 bg-primary text-white text-center">
+    <div class="container">
+      <h2 class="fw-700 mb-3">Ready to Study Smarter?</h2>
+      <p class="lead mb-4 opacity-75">
+        Granite Study Assistant is currently in development.
+        Star the project to follow our progress.
+      </p>
+      <a
+        href="https://github.com"
+        class="btn btn-light btn-lg px-5 rounded-pill"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <i class="bi bi-github me-2"></i>View on GitHub
+      </a>
+    </div>
+  </section>
+  <!-- END CTA -->
+
+{% endblock %}
