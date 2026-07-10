@@ -37,8 +37,11 @@ def create_app():
     # Register Blueprints
     # Each blueprint lives in its own module under routes/
     # ------------------------------------------------------------------
-    from routes.main import main_bp
+    from routes.main    import main_bp
+    from routes.youtube import youtube_bp
+
     app.register_blueprint(main_bp)
+    app.register_blueprint(youtube_bp)
 
     # ------------------------------------------------------------------
     # Template context processors

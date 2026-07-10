@@ -89,7 +89,8 @@
           </li>
 
           <li class="nav-item">
-            <a class="nav-link" href="#">
+            <a class="nav-link {% if request.blueprint == 'youtube' %}active{% endif %}"
+               href="{{ url_for('youtube.index') }}">
               <i class="bi bi-youtube me-1"></i>YouTube
             </a>
           </li>

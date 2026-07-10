@@ -1,0 +1,598 @@
+{% extends "base.html" %}
+
+{# =========================================================================
+   templates/youtube.html – YouTube Learning Assistant Page
+   =========================================================================
+   Sections:
+     1. Page header
+     2. URL input + Get Transcript
+     3. Transcript display (scrollable)
+     4. Generate Summary section
+     5. Chat with Video section
+   All API calls use fetch() + JSON endpoints.
+   Bootstrap spinners & alerts handle loading and errors.
+   ========================================================================= #}
+
+{% block title %}YouTube Learning Assistant – Granite Study Assistant{% endblock %}
+
+{% block content %}
+
+<!-- ======================================================================
+     PAGE HEADER
+     ====================================================================== -->
+<section class="page-header-section py-4 text-center">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
+      <div class="yt-header-icon d-flex align-items-center justify-content-center rounded-circle bg-danger-subtle">
+        <i class="bi bi-youtube text-danger fs-2"></i>
+      </div>
+      <h1 class="fw-700 mb-0">YouTube Learning Assistant</h1>
+    </div>
+    <p class="text-muted mb-0">
+      Paste a YouTube URL to fetch the transcript, generate an AI study guide, and chat with the video.
+    </p>
+  </div>
+</section>
+
+<!-- ======================================================================
+     MAIN CONTENT
+     ====================================================================== -->
+<div class="container py-5">
+  <div class="row g-4">
+
+    <!-- ================================================================
+         LEFT COLUMN  (URL input + Transcript)
+         ================================================================ -->
+    <div class="col-lg-12">
+
+      <!-- ── Step 1: URL Input card ───────────────────────────────────── -->
+      <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <span class="badge bg-danger me-2">1</span>Enter YouTube URL
+          </h5>
+          <p class="text-muted small mb-3">
+            Paste the full URL of the YouTube video you want to study.
+          </p>
+
+          <div class="input-group">
+            <span class="input-group-text bg-danger-subtle border-0">
+              <i class="bi bi-link-45deg text-danger"></i>
+            </span>
+            <input
+              id="ytUrl"
+              type="url"
+              class="form-control border-0 bg-light"
+              placeholder="https://www.youtube.com/watch?v=..."
+              aria-label="YouTube URL"
+            />
+            <button
+              id="btnGetTranscript"
+              class="btn btn-danger px-4 fw-600"
+              type="button"
+            >
+              <span id="transcriptSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="transcriptIcon" class="bi bi-download me-1"></i>
+              Get Transcript
+            </button>
+          </div>
+
+          <!-- URL error alert -->
+          <div id="urlAlert" class="alert alert-danger mt-3 d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="urlAlertMsg"></span>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 1 -->
+
+      <!-- ── Step 2: Transcript Display card ─────────────────────────── -->
+      <div id="transcriptSection" class="card border-0 rounded-4 shadow-sm mb-4 {% if not transcript %}d-none{% endif %}">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h5 class="fw-600 mb-0">
+              <span class="badge bg-success me-2">2</span>Transcript
+            </h5>
+            <span id="transcriptLength" class="text-muted small"></span>
+          </div>
+
+          <div
+            id="transcriptBox"
+            class="transcript-box bg-light rounded-3 p-3"
+          >{{ transcript if transcript else "" }}</div>
+
+        </div>
+      </div>
+      <!-- END Step 2 -->
+
+      <!-- ── Step 3: Summary card ─────────────────────────────────────── -->
+      <div id="summarySection" class="card border-0 rounded-4 shadow-sm mb-4 {% if not transcript %}d-none{% endif %}">
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <span class="badge bg-primary me-2">3</span>AI Study Summary
+          </h5>
+          <p class="text-muted small mb-3">
+            IBM Granite will analyse the transcript and produce a structured study guide.
+          </p>
+
+          <button
+            id="btnSummary"
+            class="btn btn-primary px-4 fw-600 mb-3"
+            type="button"
+          >
+            <span id="summarySpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+            <i id="summaryIcon" class="bi bi-stars me-1"></i>
+            Generate Summary
+          </button>
+
+          <!-- Summary error alert -->
+          <div id="summaryAlert" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="summaryAlertMsg"></span>
+          </div>
+
+          <!-- Summary output -->
+          <div id="summaryOutput" class="d-none">
+            <hr />
+            <div id="summaryContent" class="summary-content"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 3 -->
+
+      <!-- ── Step 4: Chat card ────────────────────────────────────────── -->
+      <div id="chatSection" class="card border-0 rounded-4 shadow-sm {% if not transcript %}d-none{% endif %}">
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <span class="badge bg-success me-2">4</span>Chat with Video
+          </h5>
+          <p class="text-muted small mb-3">
+            Ask any question — IBM Granite will answer using <strong>only</strong> the transcript.
+          </p>
+
+          <!-- Chat history display -->
+          <div id="chatHistory" class="chat-history mb-3">
+            {% for exchange in chat_history %}
+              <!-- User bubble -->
+              <div class="chat-bubble chat-bubble--user">
+                <div class="bubble-label">You</div>
+                <div class="bubble-text">{{ exchange.question }}</div>
+              </div>
+              <!-- AI bubble -->
+              <div class="chat-bubble chat-bubble--ai">
+                <div class="bubble-label">
+                  <i class="bi bi-cpu me-1"></i>Granite
+                </div>
+                <div class="bubble-text markdown-content">{{ exchange.answer }}</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Chat input -->
+          <div class="input-group">
+            <span class="input-group-text bg-success-subtle border-0">
+              <i class="bi bi-chat-dots text-success"></i>
+            </span>
+            <input
+              id="chatQuestion"
+              type="text"
+              class="form-control border-0 bg-light"
+              placeholder="Ask a question about the video…"
+              aria-label="Question"
+            />
+            <button
+              id="btnAsk"
+              class="btn btn-success px-4 fw-600"
+              type="button"
+            >
+              <span id="chatSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="chatIcon" class="bi bi-send me-1"></i>
+              Ask
+            </button>
+          </div>
+
+          <!-- Chat error alert -->
+          <div id="chatAlert" class="alert alert-danger mt-3 d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="chatAlertMsg"></span>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 4 -->
+
+    </div><!-- /.col -->
+  </div><!-- /.row -->
+</div><!-- /.container -->
+
+{% endblock %}
+
+
+{# =========================================================================
+   Inline styles scoped to this page only
+   ========================================================================= #}
+{% block extra_head %}
+<style>
+  /* Transcript scrollable box */
+  .transcript-box {
+    max-height: 280px;
+    overflow-y: auto;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: #374151;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Page header icon circle */
+  .yt-header-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  /* Chat history container */
+  .chat-history {
+    max-height: 420px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* Chat bubbles */
+  .chat-bubble {
+    max-width: 85%;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .chat-bubble--user {
+    align-self: flex-end;
+    background: #dbeafe;
+    border-bottom-right-radius: 0.25rem;
+  }
+
+  .chat-bubble--ai {
+    align-self: flex-start;
+    background: #f0fdf4;
+    border-bottom-left-radius: 0.25rem;
+  }
+
+  .bubble-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    margin-bottom: 0.3rem;
+  }
+
+  /* Summary markdown content */
+  .summary-content h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: #1f2328;
+  }
+
+  .summary-content ul,
+  .summary-content ol {
+    padding-left: 1.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .summary-content li {
+    margin-bottom: 0.3rem;
+    font-size: 0.9rem;
+  }
+
+  .summary-content p {
+    font-size: 0.9rem;
+    color: #374151;
+  }
+
+  /* Markdown in chat bubbles */
+  .markdown-content p:last-child { margin-bottom: 0; }
+  .markdown-content ul { padding-left: 1.2rem; }
+</style>
+{% endblock %}
+
+
+{# =========================================================================
+   Page-specific JavaScript
+   ========================================================================= #}
+{% block extra_scripts %}
+<script>
+"use strict";
+
+/* -------------------------------------------------------------------------
+   Utility helpers
+   ------------------------------------------------------------------------- */
+
+/** Show a spinner and disable a button, hiding its icon. */
+function setLoading(btnId, spinnerId, iconId, loading) {
+  const btn     = document.getElementById(btnId);
+  const spinner = document.getElementById(spinnerId);
+  const icon    = document.getElementById(iconId);
+  btn.disabled  = loading;
+  spinner.classList.toggle("d-none", !loading);
+  if (icon) icon.classList.toggle("d-none", loading);
+}
+
+/** Show or hide a Bootstrap alert with a message. */
+function setAlert(alertId, msgId, message, show) {
+  const alert = document.getElementById(alertId);
+  const msg   = document.getElementById(msgId);
+  if (show) {
+    msg.textContent = message;
+    alert.classList.remove("d-none");
+  } else {
+    alert.classList.add("d-none");
+    msg.textContent = "";
+  }
+}
+
+/** Unhide a section card. */
+function showSection(sectionId) {
+  document.getElementById(sectionId).classList.remove("d-none");
+}
+
+/**
+ * Minimal Markdown → HTML renderer.
+ * Handles: ## headings, **bold**, bullet lists, numbered lists, paragraphs.
+ */
+function renderMarkdown(md) {
+  const lines   = md.split("\n");
+  let   html    = "";
+  let   inUl    = false;
+  let   inOl    = false;
+
+  function closeLists() {
+    if (inUl) { html += "</ul>"; inUl = false; }
+    if (inOl) { html += "</ol>"; inOl = false; }
+  }
+
+  lines.forEach(function(line) {
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      closeLists();
+      return;
+    }
+
+    // ## heading
+    if (/^#{1,3}\s/.test(trimmed)) {
+      closeLists();
+      const text = trimmed.replace(/^#{1,3}\s+/, "");
+      html += `<h2>${escHtml(text)}</h2>`;
+      return;
+    }
+
+    // bullet list
+    if (/^[-*•]\s/.test(trimmed)) {
+      if (!inUl) { closeLists(); html += "<ul>"; inUl = true; }
+      const text = trimmed.replace(/^[-*•]\s+/, "");
+      html += `<li>${inlineMarkdown(text)}</li>`;
+      return;
+    }
+
+    // numbered list
+    if (/^\d+\.\s/.test(trimmed)) {
+      if (!inOl) { closeLists(); html += "<ol>"; inOl = true; }
+      const text = trimmed.replace(/^\d+\.\s+/, "");
+      html += `<li>${inlineMarkdown(text)}</li>`;
+      return;
+    }
+
+    // paragraph
+    closeLists();
+    html += `<p>${inlineMarkdown(trimmed)}</p>`;
+  });
+
+  closeLists();
+  return html;
+}
+
+function inlineMarkdown(text) {
+  return escHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g,     "<em>$1</em>")
+    .replace(/`(.+?)`/g,       "<code>$1</code>");
+}
+
+function escHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Append a chat bubble pair to the chat history DOM. */
+function appendChatBubble(question, answer) {
+  const history = document.getElementById("chatHistory");
+
+  const userBubble = document.createElement("div");
+  userBubble.className = "chat-bubble chat-bubble--user";
+  userBubble.innerHTML = `
+    <div class="bubble-label">You</div>
+    <div class="bubble-text">${escHtml(question)}</div>`;
+
+  const aiBubble = document.createElement("div");
+  aiBubble.className = "chat-bubble chat-bubble--ai";
+  aiBubble.innerHTML = `
+    <div class="bubble-label"><i class="bi bi-cpu me-1"></i>Granite</div>
+    <div class="bubble-text markdown-content">${renderMarkdown(answer)}</div>`;
+
+  history.appendChild(userBubble);
+  history.appendChild(aiBubble);
+  history.scrollTop = history.scrollHeight;
+}
+
+
+/* =========================================================================
+   Step 1 – Get Transcript
+   ========================================================================= */
+document.getElementById("btnGetTranscript").addEventListener("click", async function () {
+  const url = document.getElementById("ytUrl").value.trim();
+
+  // Hide previous alerts
+  setAlert("urlAlert", "urlAlertMsg", "", false);
+
+  if (!url) {
+    setAlert("urlAlert", "urlAlertMsg", "Please enter a YouTube URL.", true);
+    return;
+  }
+
+  setLoading("btnGetTranscript", "transcriptSpinner", "transcriptIcon", true);
+
+  try {
+    const resp = await fetch("/youtube/transcript", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ url }),
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert("urlAlert", "urlAlertMsg", data.error || "Failed to fetch transcript.", true);
+      return;
+    }
+
+    // ── Populate transcript box ──────────────────────────────────────
+    const transcriptBox = document.getElementById("transcriptBox");
+    transcriptBox.textContent = data.transcript;
+
+    const charCount = data.transcript.length;
+    document.getElementById("transcriptLength").textContent =
+      `${charCount.toLocaleString()} characters`;
+
+    // ── Reveal all downstream sections ──────────────────────────────
+    showSection("transcriptSection");
+    showSection("summarySection");
+    showSection("chatSection");
+
+    // Reset summary and chat for new video
+    document.getElementById("summaryOutput").classList.add("d-none");
+    document.getElementById("summaryContent").innerHTML = "";
+    document.getElementById("chatHistory").innerHTML    = "";
+
+    // Scroll to transcript
+    document.getElementById("transcriptSection").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  } catch (err) {
+    setAlert("urlAlert", "urlAlertMsg",
+      "A network error occurred. Please check your connection and try again.", true);
+    console.error("Transcript fetch error:", err);
+  } finally {
+    setLoading("btnGetTranscript", "transcriptSpinner", "transcriptIcon", false);
+  }
+});
+
+/* Allow Enter key in URL field */
+document.getElementById("ytUrl").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") document.getElementById("btnGetTranscript").click();
+});
+
+
+/* =========================================================================
+   Step 2 – Generate Summary
+   ========================================================================= */
+document.getElementById("btnSummary").addEventListener("click", async function () {
+  setAlert("summaryAlert", "summaryAlertMsg", "", false);
+  setLoading("btnSummary", "summarySpinner", "summaryIcon", true);
+
+  try {
+    const resp = await fetch("/youtube/summary", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert("summaryAlert", "summaryAlertMsg", data.error || "Failed to generate summary.", true);
+      return;
+    }
+
+    // Render Markdown → HTML and display
+    document.getElementById("summaryContent").innerHTML = renderMarkdown(data.summary);
+    document.getElementById("summaryOutput").classList.remove("d-none");
+    document.getElementById("summaryOutput").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  } catch (err) {
+    setAlert("summaryAlert", "summaryAlertMsg",
+      "A network error occurred. Please try again.", true);
+    console.error("Summary error:", err);
+  } finally {
+    setLoading("btnSummary", "summarySpinner", "summaryIcon", false);
+  }
+});
+
+
+/* =========================================================================
+   Step 3 – Chat with Video
+   ========================================================================= */
+document.getElementById("btnAsk").addEventListener("click", async function () {
+  const question = document.getElementById("chatQuestion").value.trim();
+  setAlert("chatAlert", "chatAlertMsg", "", false);
+
+  if (!question) {
+    setAlert("chatAlert", "chatAlertMsg", "Please enter a question.", true);
+    return;
+  }
+
+  setLoading("btnAsk", "chatSpinner", "chatIcon", true);
+
+  try {
+    const resp = await fetch("/youtube/chat", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ question }),
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert("chatAlert", "chatAlertMsg", data.error || "Failed to get an answer.", true);
+      return;
+    }
+
+    appendChatBubble(question, data.answer);
+    document.getElementById("chatQuestion").value = "";
+
+  } catch (err) {
+    setAlert("chatAlert", "chatAlertMsg",
+      "A network error occurred. Please try again.", true);
+    console.error("Chat error:", err);
+  } finally {
+    setLoading("btnAsk", "chatSpinner", "chatIcon", false);
+  }
+});
+
+/* Allow Enter key in chat input (Shift+Enter = new line) */
+document.getElementById("chatQuestion").addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById("btnAsk").click();
+  }
+});
+
+/* ── Render any server-side rendered chat history on page load ─────────── */
+document.querySelectorAll(".markdown-content").forEach(function(el) {
+  el.innerHTML = renderMarkdown(el.textContent || "");
+});
+
+</script>
+{% endblock %}

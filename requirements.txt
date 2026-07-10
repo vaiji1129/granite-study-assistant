@@ -1,12 +1,19 @@
-# Phase 1 – Core dependencies only
-# =================================
+# requirements.txt – Granite Study Assistant
+# ===========================================
 # Run:  pip install -r requirements.txt
 
-# Web framework
+# ── Web framework ─────────────────────────────────────────────────────────────
 Flask==3.0.3
 
-# Environment variable loader
+# ── Environment variable loader ───────────────────────────────────────────────
 python-dotenv==1.0.1
 
-# Production WSGI server (optional for local dev, required for deployment)
+# ── Production WSGI server ────────────────────────────────────────────────────
 gunicorn==22.0.0
+
+# ── Phase 2: IBM Watsonx.ai / Granite ─────────────────────────────────────────
+# Latest stable release; ships pre-built wheels for all platforms.
+ibm-watsonx-ai>=1.5.14
+
+# ── Phase 2: YouTube transcript extraction ────────────────────────────────────
+youtube-transcript-api==0.6.2
