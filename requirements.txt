@@ -16,4 +16,7 @@ gunicorn==22.0.0
 ibm-watsonx-ai>=1.5.14
 
 # ── Phase 2: YouTube transcript extraction ────────────────────────────────────
-youtube-transcript-api==0.6.2
+youtube-transcript-api==1.2.4
+
+# ── Phase 3: PDF text extraction ──────────────────────────────────────────────
+PyMuPDF>=1.28.0

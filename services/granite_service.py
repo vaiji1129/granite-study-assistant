@@ -73,11 +73,17 @@ def _build_model() -> ModelInference:
     model_id = os.getenv("GRANITE_MODEL_ID", "ibm/granite-3-8b-instruct")
 
     params = {
-        GenParams.MAX_NEW_TOKENS:       int(os.getenv("GRANITE_MAX_NEW_TOKENS", "1024")),
-        GenParams.MIN_NEW_TOKENS:       int(os.getenv("GRANITE_MIN_NEW_TOKENS", "50")),
-        GenParams.TEMPERATURE:          float(os.getenv("GRANITE_TEMPERATURE", "0.3")),
+        GenParams.MAX_NEW_TOKENS:       int(os.getenv("GRANITE_MAX_NEW_TOKENS", "150")),
+        GenParams.MIN_NEW_TOKENS:       int(os.getenv("GRANITE_MIN_NEW_TOKENS", "20")),
+        GenParams.TEMPERATURE:          float(os.getenv("GRANITE_TEMPERATURE", "0.2")),
         GenParams.TOP_P:                float(os.getenv("GRANITE_TOP_P", "0.9")),
         GenParams.REPETITION_PENALTY:   float(os.getenv("GRANITE_REPETITION_PENALTY", "1.1")),
+        GenParams.STOP_SEQUENCES: [
+            "USER QUESTION",
+            "LATEST USER QUESTION",
+            "STUDY MATERIAL",
+            "TRANSCRIPT"
+        ],
     }
 
     credentials = Credentials(
@@ -118,24 +124,11 @@ def _call_model(prompt: str) -> str:
         logger.error("Credential error: %s", exc)
         raise
 
-    # except Exception as exc:
-    #     logger.error("IBM Watsonx API error: %s", exc, exc_info=True)
-    #     raise RuntimeError(
-    #         "IBM Granite is currently unavailable. Please try again later."
-    #     ) from exc
-
-    except Exception as e:
-        import traceback
-
-        traceback.print_exc()
-
-        return f"""
-    DEBUG ERROR
-
-    {type(e).__name__}
-
-    {str(e)}
-    """
+    except Exception as exc:
+        logger.error("IBM Watsonx API error: %s", exc, exc_info=True)
+        raise RuntimeError(
+            "IBM Granite is currently unavailable. Please try again later."
+        ) from exc
 
 
 # ---------------------------------------------------------------------------

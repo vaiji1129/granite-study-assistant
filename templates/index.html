@@ -116,8 +116,8 @@
               Upload any PDF — textbook, paper, or lecture notes — and
               let Granite extract insights and answer your questions.
             </p>
-            <a href="#" class="btn btn-outline-warning btn-sm rounded-pill coming-soon-btn mt-auto">
-              <i class="bi bi-clock me-1"></i>Coming Soon
+            <a href="{{ url_for('pdf.index') }}" class="btn btn-warning btn-sm rounded-pill mt-auto">
+              <i class="bi bi-upload me-1"></i>Try It Now
             </a>
           </div>
         </div>
@@ -139,7 +139,7 @@
           </div>
         </div>
 
-        <!-- Card 4 – Flashcards & Quiz -->
+        <!-- Card 4 – Study Tools -->
         <div class="col-sm-6 col-xl-3">
           <div class="feature-card card h-100 border-0 rounded-4 shadow-sm text-center p-4">
             <div class="card-icon-wrapper mb-3 mx-auto bg-primary-subtle rounded-circle">
@@ -147,11 +147,11 @@
             </div>
             <h5 class="card-title fw-600 mb-2">Flashcards &amp; Quiz</h5>
             <p class="card-text text-muted small mb-4">
-              Automatically generate flashcards and multiple-choice quizzes
-              from any content to reinforce your learning.
+              Automatically generate flashcards, MCQs, study notes, and
+              definitions from any content to reinforce your learning.
             </p>
-            <a href="#" class="btn btn-outline-primary btn-sm rounded-pill coming-soon-btn mt-auto">
-              <i class="bi bi-clock me-1"></i>Coming Soon
+            <a href="{{ url_for('tools.index') }}" class="btn btn-primary btn-sm rounded-pill mt-auto">
+              <i class="bi bi-lightning me-1"></i>Try It Now
             </a>
           </div>
         </div>

@@ -39,9 +39,13 @@ def create_app():
     # ------------------------------------------------------------------
     from routes.main    import main_bp
     from routes.youtube import youtube_bp
+    from routes.pdf     import pdf_bp
+    from routes.tools   import tools_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(youtube_bp)
+    app.register_blueprint(pdf_bp)
+    app.register_blueprint(tools_bp)
 
     # ------------------------------------------------------------------
     # Template context processors

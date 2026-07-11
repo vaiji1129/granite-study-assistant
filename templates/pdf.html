@@ -1,0 +1,671 @@
+{% extends "base.html" %}
+
+{# =========================================================================
+   templates/pdf.html – PDF Learning Assistant Page
+   =========================================================================
+   Mirrors the structure and styling of youtube.html exactly.
+   Sections:
+     1. Page header
+     2. File upload + Upload button          (Step 1)
+     3. Document information card            (Step 2)
+     4. Extracted text display              (Step 3)
+     5. Generate Summary section            (Step 4)
+     6. Chat with PDF section               (Step 5)
+   All API calls use fetch() + JSON endpoints (except the upload itself
+   which uses a FormData POST with multipart/form-data).
+   Bootstrap spinners & alerts handle loading and errors.
+   ========================================================================= #}
+
+{% block title %}PDF Learning Assistant – Granite Study Assistant{% endblock %}
+
+{% block content %}
+
+<!-- ======================================================================
+     PAGE HEADER
+     ====================================================================== -->
+<section class="page-header-section py-4 text-center">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
+      <div class="pdf-header-icon d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle">
+        <i class="bi bi-file-earmark-pdf text-warning fs-2"></i>
+      </div>
+      <h1 class="fw-700 mb-0">PDF Learning Assistant</h1>
+    </div>
+    <p class="text-muted mb-0">
+      Upload a PDF document to extract its text, generate an AI study guide, and chat with the content.
+    </p>
+  </div>
+</section>
+
+<!-- ======================================================================
+     MAIN CONTENT
+     ====================================================================== -->
+<div class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-12">
+
+      <!-- ── Step 1: File Upload card ─────────────────────────────────── -->
+      <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <span class="badge bg-warning text-dark me-2">1</span>Upload PDF Document
+          </h5>
+          <p class="text-muted small mb-3">
+            Select a PDF file from your device. Maximum size: <strong>10 MB</strong>.
+            Only PDF files with selectable text are supported.
+          </p>
+
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <!-- Hidden real file input -->
+            <input
+              id="pdfFileInput"
+              type="file"
+              accept=".pdf,application/pdf"
+              class="d-none"
+            />
+            <!-- Styled trigger button -->
+            <button
+              id="btnChooseFile"
+              class="btn btn-outline-warning px-4 fw-600"
+              type="button"
+            >
+              <i class="bi bi-folder2-open me-2"></i>Choose File
+            </button>
+            <!-- Filename display -->
+            <span id="chosenFileName" class="text-muted small fst-italic">
+              No file chosen
+            </span>
+            <!-- Upload button (disabled until a file is chosen) -->
+            <button
+              id="btnUpload"
+              class="btn btn-warning px-4 fw-600"
+              type="button"
+              disabled
+            >
+              <span id="uploadSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="uploadIcon" class="bi bi-upload me-1"></i>
+              Upload & Extract
+            </button>
+          </div>
+
+          <!-- Upload error alert -->
+          <div id="uploadAlert" class="alert alert-danger mt-3 d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="uploadAlertMsg"></span>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 1 -->
+
+      <!-- ── Step 2: Document Information card ────────────────────────── -->
+      <div
+        id="docInfoSection"
+        class="card border-0 rounded-4 shadow-sm mb-4 {% if not pdf_meta %}d-none{% endif %}"
+      >
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-3">
+            <span class="badge bg-success me-2">2</span>Document Information
+          </h5>
+
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <div class="doc-info-item rounded-3 bg-light p-3 text-center">
+                <i class="bi bi-file-earmark-pdf text-warning fs-3 mb-2 d-block"></i>
+                <div class="doc-info-label text-muted small">Filename</div>
+                <div id="infoFilename" class="doc-info-value fw-600 text-truncate">
+                  {{ pdf_meta.filename if pdf_meta else "" }}
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="doc-info-item rounded-3 bg-light p-3 text-center">
+                <i class="bi bi-file-earmark-text text-primary fs-3 mb-2 d-block"></i>
+                <div class="doc-info-label text-muted small">Pages</div>
+                <div id="infoPages" class="doc-info-value fw-600">
+                  {{ pdf_meta.page_count if pdf_meta else "" }}
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="doc-info-item rounded-3 bg-light p-3 text-center">
+                <i class="bi bi-type text-success fs-3 mb-2 d-block"></i>
+                <div class="doc-info-label text-muted small">Characters Extracted</div>
+                <div id="infoChars" class="doc-info-value fw-600">
+                  {{ "{:,}".format(pdf_meta.char_count) if pdf_meta else "" }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 2 -->
+
+      <!-- ── Step 3: Extracted Text card ──────────────────────────────── -->
+      <div
+        id="extractedTextSection"
+        class="card border-0 rounded-4 shadow-sm mb-4 {% if not pdf_text %}d-none{% endif %}"
+      >
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h5 class="fw-600 mb-0">
+              <span class="badge bg-success me-2">3</span>Extracted Text
+            </h5>
+            <span id="extractedLength" class="text-muted small">
+              {% if pdf_text %}{{ "{:,}".format(pdf_text | length) }} characters{% endif %}
+            </span>
+          </div>
+
+          <div id="extractedTextBox" class="extracted-text-box bg-light rounded-3 p-3">
+            {{ pdf_text if pdf_text else "" }}
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 3 -->
+
+      <!-- ── Step 4: Summary card ──────────────────────────────────────── -->
+      <div
+        id="summarySection"
+        class="card border-0 rounded-4 shadow-sm mb-4 {% if not pdf_text %}d-none{% endif %}"
+      >
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <span class="badge bg-primary me-2">4</span>AI Study Summary
+          </h5>
+          <p class="text-muted small mb-3">
+            IBM Granite will analyse the document and produce a structured study guide.
+          </p>
+
+          <button
+            id="btnSummary"
+            class="btn btn-primary px-4 fw-600 mb-3"
+            type="button"
+          >
+            <span id="summarySpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+            <i id="summaryIcon" class="bi bi-stars me-1"></i>
+            Generate Summary
+          </button>
+
+          <!-- Summary error alert -->
+          <div id="summaryAlert" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="summaryAlertMsg"></span>
+          </div>
+
+          <!-- Summary output -->
+          <div id="summaryOutput" class="d-none">
+            <hr />
+            <div id="summaryContent" class="summary-content"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 4 -->
+
+      <!-- ── Step 5: Chat card ─────────────────────────────────────────── -->
+      <div
+        id="chatSection"
+        class="card border-0 rounded-4 shadow-sm {% if not pdf_text %}d-none{% endif %}"
+      >
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <span class="badge bg-success me-2">5</span>Chat with PDF
+          </h5>
+          <p class="text-muted small mb-3">
+            Ask any question — IBM Granite will answer using <strong>only</strong> this document.
+          </p>
+
+          <!-- Chat history display -->
+          <div id="chatHistory" class="chat-history mb-3">
+            {% for exchange in chat_history %}
+              <div class="chat-bubble chat-bubble--user">
+                <div class="bubble-label">You</div>
+                <div class="bubble-text">{{ exchange.question }}</div>
+              </div>
+              <div class="chat-bubble chat-bubble--ai">
+                <div class="bubble-label">
+                  <i class="bi bi-cpu me-1"></i>Granite
+                </div>
+                <div class="bubble-text markdown-content">{{ exchange.answer }}</div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Chat input -->
+          <div class="input-group">
+            <span class="input-group-text bg-success-subtle border-0">
+              <i class="bi bi-chat-dots text-success"></i>
+            </span>
+            <input
+              id="chatQuestion"
+              type="text"
+              class="form-control border-0 bg-light"
+              placeholder="Ask a question about this document…"
+              aria-label="Question"
+            />
+            <button
+              id="btnAsk"
+              class="btn btn-success px-4 fw-600"
+              type="button"
+            >
+              <span id="chatSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="chatIcon" class="bi bi-send me-1"></i>
+              Ask
+            </button>
+          </div>
+
+          <!-- Chat error alert -->
+          <div id="chatAlert" class="alert alert-danger mt-3 d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="chatAlertMsg"></span>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Step 5 -->
+
+    </div><!-- /.col -->
+  </div><!-- /.row -->
+</div><!-- /.container -->
+
+{% endblock %}
+
+
+{# =========================================================================
+   Scoped page styles
+   ========================================================================= #}
+{% block extra_head %}
+<style>
+  /* Header icon circle */
+  .pdf-header-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  /* Document info tiles */
+  .doc-info-item {
+    border: 1px solid #e5e7eb;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .doc-info-label { font-size: 0.75rem; margin-bottom: 0.25rem; }
+  .doc-info-value { font-size: 0.95rem; max-width: 100%; }
+
+  /* Extracted text scrollable box */
+  .extracted-text-box {
+    max-height: 280px;
+    overflow-y: auto;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: #374151;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Chat history container */
+  .chat-history {
+    max-height: 420px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* Chat bubbles */
+  .chat-bubble {
+    max-width: 85%;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .chat-bubble--user {
+    align-self: flex-end;
+    background: #fef9c3;
+    border-bottom-right-radius: 0.25rem;
+  }
+
+  .chat-bubble--ai {
+    align-self: flex-start;
+    background: #f0fdf4;
+    border-bottom-left-radius: 0.25rem;
+  }
+
+  .bubble-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    margin-bottom: 0.3rem;
+  }
+
+  /* Summary markdown output */
+  .summary-content h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: #1f2328;
+  }
+
+  .summary-content ul,
+  .summary-content ol {
+    padding-left: 1.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .summary-content li  { margin-bottom: 0.3rem; font-size: 0.9rem; }
+  .summary-content p   { font-size: 0.9rem; color: #374151; }
+
+  .markdown-content p:last-child { margin-bottom: 0; }
+  .markdown-content ul { padding-left: 1.2rem; }
+</style>
+{% endblock %}
+
+
+{# =========================================================================
+   Page-specific JavaScript
+   ========================================================================= #}
+{% block extra_scripts %}
+<script>
+"use strict";
+
+/* -------------------------------------------------------------------------
+   Utility helpers  (identical to youtube.html helpers)
+   ------------------------------------------------------------------------- */
+
+function setLoading(btnId, spinnerId, iconId, loading) {
+  const btn     = document.getElementById(btnId);
+  const spinner = document.getElementById(spinnerId);
+  const icon    = document.getElementById(iconId);
+  btn.disabled  = loading;
+  spinner.classList.toggle("d-none", !loading);
+  if (icon) icon.classList.toggle("d-none", loading);
+}
+
+function setAlert(alertId, msgId, message, show) {
+  const alert = document.getElementById(alertId);
+  const msg   = document.getElementById(msgId);
+  if (show) { msg.textContent = message; alert.classList.remove("d-none"); }
+  else       { alert.classList.add("d-none"); msg.textContent = ""; }
+}
+
+function showSection(id) {
+  document.getElementById(id).classList.remove("d-none");
+}
+
+function escHtml(str) {
+  return str
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function inlineMarkdown(text) {
+  return escHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g,     "<em>$1</em>")
+    .replace(/`(.+?)`/g,       "<code>$1</code>");
+}
+
+function renderMarkdown(md) {
+  const lines = md.split("\n");
+  let html = "", inUl = false, inOl = false;
+
+  function closeLists() {
+    if (inUl) { html += "</ul>"; inUl = false; }
+    if (inOl) { html += "</ol>"; inOl = false; }
+  }
+
+  lines.forEach(function(line) {
+    const t = line.trim();
+    if (!t) { closeLists(); return; }
+
+    if (/^#{1,3}\s/.test(t)) {
+      closeLists();
+      html += `<h2>${escHtml(t.replace(/^#{1,3}\s+/, ""))}</h2>`;
+      return;
+    }
+    if (/^[-*•]\s/.test(t)) {
+      if (!inUl) { closeLists(); html += "<ul>"; inUl = true; }
+      html += `<li>${inlineMarkdown(t.replace(/^[-*•]\s+/, ""))}</li>`;
+      return;
+    }
+    if (/^\d+\.\s/.test(t)) {
+      if (!inOl) { closeLists(); html += "<ol>"; inOl = true; }
+      html += `<li>${inlineMarkdown(t.replace(/^\d+\.\s+/, ""))}</li>`;
+      return;
+    }
+    closeLists();
+    html += `<p>${inlineMarkdown(t)}</p>`;
+  });
+
+  closeLists();
+  return html;
+}
+
+function appendChatBubble(question, answer) {
+  const history = document.getElementById("chatHistory");
+
+  const userBubble = document.createElement("div");
+  userBubble.className = "chat-bubble chat-bubble--user";
+  userBubble.innerHTML = `
+    <div class="bubble-label">You</div>
+    <div class="bubble-text">${escHtml(question)}</div>`;
+
+  const aiBubble = document.createElement("div");
+  aiBubble.className = "chat-bubble chat-bubble--ai";
+  aiBubble.innerHTML = `
+    <div class="bubble-label"><i class="bi bi-cpu me-1"></i>Granite</div>
+    <div class="bubble-text markdown-content">${renderMarkdown(answer)}</div>`;
+
+  history.appendChild(userBubble);
+  history.appendChild(aiBubble);
+  history.scrollTop = history.scrollHeight;
+}
+
+
+/* =========================================================================
+   Step 1 – File chooser wiring
+   ========================================================================= */
+const fileInput      = document.getElementById("pdfFileInput");
+const btnChooseFile  = document.getElementById("btnChooseFile");
+const btnUpload      = document.getElementById("btnUpload");
+const chosenFileName = document.getElementById("chosenFileName");
+
+btnChooseFile.addEventListener("click", function () {
+  fileInput.click();
+});
+
+fileInput.addEventListener("change", function () {
+  if (fileInput.files.length > 0) {
+    const name = fileInput.files[0].name;
+    chosenFileName.textContent = name;
+    chosenFileName.classList.remove("fst-italic");
+    btnUpload.disabled = false;
+  } else {
+    chosenFileName.textContent = "No file chosen";
+    chosenFileName.classList.add("fst-italic");
+    btnUpload.disabled = true;
+  }
+});
+
+
+/* =========================================================================
+   Step 1 – Upload & Extract
+   ========================================================================= */
+btnUpload.addEventListener("click", async function () {
+  setAlert("uploadAlert", "uploadAlertMsg", "", false);
+
+  if (!fileInput.files.length) {
+    setAlert("uploadAlert", "uploadAlertMsg", "Please choose a PDF file first.", true);
+    return;
+  }
+
+  const file = fileInput.files[0];
+
+  // Client-side size check (10 MB)
+  if (file.size > 10 * 1024 * 1024) {
+    setAlert("uploadAlert", "uploadAlertMsg",
+      `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum is 10 MB.`, true);
+    return;
+  }
+
+  setLoading("btnUpload", "uploadSpinner", "uploadIcon", true);
+
+  const formData = new FormData();
+  formData.append("pdf", file);
+
+  try {
+    const resp = await fetch("/pdf/upload", {
+      method: "POST",
+      credentials: "same-origin",
+      body:   formData,
+      // Note: do NOT set Content-Type header — browser sets it with boundary
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert("uploadAlert", "uploadAlertMsg", data.error || "Upload failed.", true);
+      return;
+    }
+
+    const meta = data.metadata;
+
+    // ── Populate document info ──────────────────────────────────────
+    document.getElementById("infoFilename").textContent = meta.filename;
+    document.getElementById("infoPages").textContent    = meta.page_count;
+    document.getElementById("infoChars").textContent    = meta.char_count.toLocaleString();
+
+    // ── Populate extracted text ─────────────────────────────────────
+    document.getElementById("extractedTextBox").textContent = data.text;
+    document.getElementById("extractedLength").textContent  =
+      `${meta.char_count.toLocaleString()} characters`;
+
+    // ── Reveal downstream sections ──────────────────────────────────
+    showSection("docInfoSection");
+    showSection("extractedTextSection");
+    showSection("summarySection");
+    showSection("chatSection");
+
+    // Reset summary and chat when a new document is loaded
+    document.getElementById("summaryOutput").classList.add("d-none");
+    document.getElementById("summaryContent").innerHTML = "";
+    document.getElementById("chatHistory").innerHTML    = "";
+
+    // Scroll to doc info
+    document.getElementById("docInfoSection").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  } catch (err) {
+    setAlert("uploadAlert", "uploadAlertMsg",
+      "A network error occurred. Please check your connection and try again.", true);
+    console.error("Upload error:", err);
+  } finally {
+    setLoading("btnUpload", "uploadSpinner", "uploadIcon", false);
+  }
+});
+
+
+/* =========================================================================
+   Step 4 – Generate Summary
+   ========================================================================= */
+document.getElementById("btnSummary").addEventListener("click", async function () {
+  setAlert("summaryAlert", "summaryAlertMsg", "", false);
+  setLoading("btnSummary", "summarySpinner", "summaryIcon", true);
+
+  try {
+    const resp = await fetch("/pdf/summary", {
+      method:  "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert("summaryAlert", "summaryAlertMsg", data.error || "Failed to generate summary.", true);
+      return;
+    }
+
+    document.getElementById("summaryContent").innerHTML = renderMarkdown(data.summary);
+    document.getElementById("summaryOutput").classList.remove("d-none");
+    document.getElementById("summaryOutput").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  } catch (err) {
+    setAlert("summaryAlert", "summaryAlertMsg", "A network error occurred. Please try again.", true);
+    console.error("Summary error:", err);
+  } finally {
+    setLoading("btnSummary", "summarySpinner", "summaryIcon", false);
+  }
+});
+
+
+/* =========================================================================
+   Step 5 – Chat with PDF
+   ========================================================================= */
+document.getElementById("btnAsk").addEventListener("click", async function () {
+  const question = document.getElementById("chatQuestion").value.trim();
+  setAlert("chatAlert", "chatAlertMsg", "", false);
+
+  if (!question) {
+    setAlert("chatAlert", "chatAlertMsg", "Please enter a question.", true);
+    return;
+  }
+
+  setLoading("btnAsk", "chatSpinner", "chatIcon", true);
+
+  try {
+    const resp = await fetch("/pdf/chat", {
+      method:  "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ question }),
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert("chatAlert", "chatAlertMsg", data.error || "Failed to get an answer.", true);
+      return;
+    }
+
+    appendChatBubble(question, data.answer);
+    document.getElementById("chatQuestion").value = "";
+
+  } catch (err) {
+    setAlert("chatAlert", "chatAlertMsg", "A network error occurred. Please try again.", true);
+    console.error("Chat error:", err);
+  } finally {
+    setLoading("btnAsk", "chatSpinner", "chatIcon", false);
+  }
+});
+
+/* Enter key in chat input */
+document.getElementById("chatQuestion").addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById("btnAsk").click();
+  }
+});
+
+/* Render any server-side chat history on page load */
+document.querySelectorAll(".markdown-content").forEach(function (el) {
+  el.innerHTML = renderMarkdown(el.textContent || "");
+});
+
+</script>
+{% endblock %}

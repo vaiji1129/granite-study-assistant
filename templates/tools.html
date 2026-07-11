@@ -1,0 +1,842 @@
+{% extends "base.html" %}
+
+{# =========================================================================
+   templates/tools.html – AI Study Tools Page
+   =========================================================================
+   Features on this page:
+     1. Source indicator (which material is loaded)
+     2. Flashcard Generator  → Bootstrap Accordion
+     3. MCQ Generator        → Bootstrap Cards
+     4. Study Notes          → Markdown rendered output
+     5. Definitions Table    → Markdown table rendered output
+     6. Download Panel       → .md / .txt download buttons
+
+   All AI calls use fetch() + JSON POST endpoints.
+   Bootstrap spinners disable buttons during generation.
+   Bootstrap alerts surface all errors cleanly.
+   ========================================================================= #}
+
+{% block title %}Study Tools – Granite Study Assistant{% endblock %}
+
+{% block content %}
+
+<!-- ======================================================================
+     PAGE HEADER
+     ====================================================================== -->
+<section class="page-header-section py-4 text-center">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
+      <div class="tools-header-icon d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle">
+        <i class="bi bi-lightning text-primary fs-2"></i>
+      </div>
+      <h1 class="fw-700 mb-0">AI Study Tools</h1>
+    </div>
+    <p class="text-muted mb-0">
+      Generate flashcards, MCQs, study notes, and definitions from your loaded study material.
+    </p>
+  </div>
+</section>
+
+<div class="container py-5">
+
+  <!-- ── Source Indicator ─────────────────────────────────────────────── -->
+  {% if has_material %}
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-4 rounded-3" role="alert">
+      <i class="bi bi-check-circle-fill fs-5"></i>
+      <div>
+        <strong>Study material loaded:</strong>
+        <span class="ms-1">{{ source_label }}</span>
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4 rounded-3" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+      <div>
+        <strong>No study material loaded.</strong>
+        Please
+        <a href="{{ url_for('youtube.index') }}" class="alert-link">fetch a YouTube transcript</a>
+        or
+        <a href="{{ url_for('pdf.index') }}" class="alert-link">upload a PDF</a>
+        before using these tools.
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- ==================================================================
+         LEFT COLUMN — Generation tools
+         ================================================================== -->
+    <div class="col-lg-8">
+
+      <!-- ── Tool 1: Flashcards ──────────────────────────────────────── -->
+      <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <h5 class="fw-600 mb-0">
+              <i class="bi bi-card-checklist text-primary me-2"></i>Flashcard Generator
+            </h5>
+            <button id="btnFlashcards" class="btn btn-primary fw-600 px-4" type="button" {% if not has_material %}disabled{% endif %}>
+              <span id="fcSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="fcIcon" class="bi bi-lightning me-1"></i>Generate Flashcards
+            </button>
+          </div>
+          <p class="text-muted small mb-3">
+            5 Q&amp;A flashcards built from your study material. Click each card to reveal the answer.
+          </p>
+
+          <!-- Error alert -->
+          <div id="fcAlert" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="fcAlertMsg"></span>
+          </div>
+
+          <!-- Accordion output -->
+          <div id="fcOutput" class="d-none mt-3">
+            <div id="flashcardAccordion" class="accordion accordion-flush"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Flashcards -->
+
+      <!-- ── Tool 2: MCQ Quiz ───────────────────────────────────────── -->
+      <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <h5 class="fw-600 mb-0">
+              <i class="bi bi-list-check text-success me-2"></i>MCQ Quiz Generator
+            </h5>
+            <button id="btnMcqs" class="btn btn-success fw-600 px-4" type="button" {% if not has_material %}disabled{% endif %}>
+              <span id="mcqSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="mcqIcon" class="bi bi-lightning me-1"></i>Generate MCQs
+            </button>
+          </div>
+          <p class="text-muted small mb-3">
+            5 multiple-choice questions with answers and explanations.
+          </p>
+
+          <!-- Error alert -->
+          <div id="mcqAlert" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="mcqAlertMsg"></span>
+          </div>
+
+          <!-- MCQ card output -->
+          <div id="mcqOutput" class="d-none mt-3">
+            <div id="mcqContainer"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END MCQs -->
+
+      <!-- ── Tool 3: Study Notes ────────────────────────────────────── -->
+      <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <h5 class="fw-600 mb-0">
+              <i class="bi bi-journal-text text-warning me-2"></i>Study Notes Generator
+            </h5>
+            <button id="btnNotes" class="btn btn-warning fw-600 px-4" type="button" {% if not has_material %}disabled{% endif %}>
+              <span id="notesSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="notesIcon" class="bi bi-lightning me-1"></i>Generate Notes
+            </button>
+          </div>
+          <p class="text-muted small mb-3">
+            Key concepts, quick revision bullets, formulas, and common misconceptions.
+          </p>
+
+          <!-- Error alert -->
+          <div id="notesAlert" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="notesAlertMsg"></span>
+          </div>
+
+          <!-- Notes output -->
+          <div id="notesOutput" class="d-none mt-3">
+            <hr />
+            <div id="notesContent" class="summary-content"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Study Notes -->
+
+      <!-- ── Tool 4: Definitions ────────────────────────────────────── -->
+      <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <h5 class="fw-600 mb-0">
+              <i class="bi bi-book text-danger me-2"></i>Definitions Extractor
+            </h5>
+            <button id="btnDefs" class="btn btn-danger fw-600 px-4" type="button" {% if not has_material %}disabled{% endif %}>
+              <span id="defsSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+              <i id="defsIcon" class="bi bi-lightning me-1"></i>Extract Definitions
+            </button>
+          </div>
+          <p class="text-muted small mb-3">
+            Important terms and their definitions extracted from the material.
+          </p>
+
+          <!-- Error alert -->
+          <div id="defsAlert" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="defsAlertMsg"></span>
+          </div>
+
+          <!-- Definitions table output -->
+          <div id="defsOutput" class="d-none mt-3">
+            <div id="defsContent" class="table-responsive"></div>
+          </div>
+
+        </div>
+      </div>
+      <!-- END Definitions -->
+
+    </div><!-- /.col-lg-8 -->
+
+    <!-- ==================================================================
+         RIGHT COLUMN — Download panel
+         ================================================================== -->
+    <div class="col-lg-4">
+      <div class="card border-0 rounded-4 shadow-sm sticky-top" style="top: 80px;">
+        <div class="card-body p-4">
+
+          <h5 class="fw-600 mb-1">
+            <i class="bi bi-download me-2 text-primary"></i>Download
+          </h5>
+          <p class="text-muted small mb-3">
+            Download any generated content as a Markdown or plain-text file.
+          </p>
+
+          <div class="d-grid gap-2">
+
+            <!-- Flashcards download -->
+            <div class="download-item border rounded-3 p-3 {% if not has_material %}opacity-50{% endif %}">
+              <div class="fw-600 small mb-2">
+                <i class="bi bi-card-checklist text-primary me-1"></i>Flashcards
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="flashcards" data-fmt="md">
+                  <i class="bi bi-filetype-md me-1"></i>.md
+                </button>
+                <button class="btn btn-sm btn-outline-secondary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="flashcards" data-fmt="txt">
+                  <i class="bi bi-file-text me-1"></i>.txt
+                </button>
+              </div>
+            </div>
+
+            <!-- MCQs download -->
+            <div class="download-item border rounded-3 p-3 {% if not has_material %}opacity-50{% endif %}">
+              <div class="fw-600 small mb-2">
+                <i class="bi bi-list-check text-success me-1"></i>MCQ Quiz
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-success w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="mcqs" data-fmt="md">
+                  <i class="bi bi-filetype-md me-1"></i>.md
+                </button>
+                <button class="btn btn-sm btn-outline-secondary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="mcqs" data-fmt="txt">
+                  <i class="bi bi-file-text me-1"></i>.txt
+                </button>
+              </div>
+            </div>
+
+            <!-- Notes download -->
+            <div class="download-item border rounded-3 p-3 {% if not has_material %}opacity-50{% endif %}">
+              <div class="fw-600 small mb-2">
+                <i class="bi bi-journal-text text-warning me-1"></i>Study Notes
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-warning w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="notes" data-fmt="md">
+                  <i class="bi bi-filetype-md me-1"></i>.md
+                </button>
+                <button class="btn btn-sm btn-outline-secondary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="notes" data-fmt="txt">
+                  <i class="bi bi-file-text me-1"></i>.txt
+                </button>
+              </div>
+            </div>
+
+            <!-- Definitions download -->
+            <div class="download-item border rounded-3 p-3 {% if not has_material %}opacity-50{% endif %}">
+              <div class="fw-600 small mb-2">
+                <i class="bi bi-book text-danger me-1"></i>Definitions
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-danger w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="definitions" data-fmt="md">
+                  <i class="bi bi-filetype-md me-1"></i>.md
+                </button>
+                <button class="btn btn-sm btn-outline-secondary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="definitions" data-fmt="txt">
+                  <i class="bi bi-file-text me-1"></i>.txt
+                </button>
+              </div>
+            </div>
+
+            <!-- Summary download -->
+            <div class="download-item border rounded-3 p-3 {% if not has_material %}opacity-50{% endif %}">
+              <div class="fw-600 small mb-2">
+                <i class="bi bi-stars text-primary me-1"></i>AI Summary
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="summary" data-fmt="md">
+                  <i class="bi bi-filetype-md me-1"></i>.md
+                </button>
+                <button class="btn btn-sm btn-outline-secondary w-50 btn-download {% if not has_material %}disabled{% endif %}"
+                        data-type="summary" data-fmt="txt">
+                  <i class="bi bi-file-text me-1"></i>.txt
+                </button>
+              </div>
+            </div>
+
+          </div><!-- /.d-grid -->
+
+          <!-- Download alert -->
+          <div id="downloadAlert" class="alert alert-danger mt-3 d-none" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span id="downloadAlertMsg"></span>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /.col-lg-4 -->
+
+  </div><!-- /.row -->
+</div><!-- /.container -->
+
+{% endblock %}
+
+
+{# =========================================================================
+   Scoped styles
+   ========================================================================= #}
+{% block extra_head %}
+<style>
+  /* Header icon */
+  .tools-header-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  /* Flashcard accordion items */
+  .fc-question {
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .fc-answer {
+    font-size: 0.9rem;
+    color: #374151;
+    line-height: 1.6;
+  }
+
+  .fc-badge {
+    font-size: 0.72rem;
+    min-width: 24px;
+  }
+
+  /* MCQ cards */
+  .mcq-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+
+  .mcq-header {
+    background: #f7f8fa;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .mcq-body { padding: 0.75rem 1rem; }
+
+  .mcq-option {
+    font-size: 0.88rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .mcq-option:last-of-type { border-bottom: none; }
+
+  .mcq-option.correct { color: #15803d; font-weight: 600; }
+
+  .mcq-explanation {
+    font-size: 0.82rem;
+    color: #57606a;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  /* Study notes / definitions output */
+  .summary-content h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: #1f2328;
+  }
+
+  .summary-content ul,
+  .summary-content ol { padding-left: 1.4rem; margin-bottom: 0.75rem; }
+  .summary-content li  { margin-bottom: 0.3rem; font-size: 0.9rem; }
+  .summary-content p   { font-size: 0.9rem; color: #374151; }
+
+  /* Definitions table */
+  #defsContent table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  #defsContent th {
+    background: #f7f8fa;
+    padding: 0.6rem 0.85rem;
+    text-align: left;
+    border-bottom: 2px solid #e5e7eb;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  #defsContent td {
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: top;
+  }
+
+  #defsContent tr:last-child td { border-bottom: none; }
+  #defsContent td:first-child   { font-weight: 600; white-space: nowrap; }
+
+  /* Download panel items */
+  .download-item { transition: background 0.15s; }
+  .download-item:hover { background: #f7f8fa; }
+</style>
+{% endblock %}
+
+
+{# =========================================================================
+   Page JavaScript
+   ========================================================================= #}
+{% block extra_scripts %}
+<script>
+"use strict";
+
+/* =========================================================================
+   Utilities
+   ========================================================================= */
+
+function setLoading(btnId, spinnerId, iconId, loading) {
+  const btn     = document.getElementById(btnId);
+  const spinner = document.getElementById(spinnerId);
+  const icon    = document.getElementById(iconId);
+  btn.disabled  = loading;
+  spinner.classList.toggle("d-none", !loading);
+  if (icon) icon.classList.toggle("d-none", loading);
+}
+
+function setAlert(alertId, msgId, message, show) {
+  const el  = document.getElementById(alertId);
+  const msg = document.getElementById(msgId);
+  if (show) { msg.textContent = message; el.classList.remove("d-none"); }
+  else       { el.classList.add("d-none"); msg.textContent = ""; }
+}
+
+function showSection(id) {
+  document.getElementById(id).classList.remove("d-none");
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function inlineMarkdown(t) {
+  return escHtml(t)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/`(.+?)`/g, "<code>$1</code>");
+}
+
+/** Minimal Markdown → HTML (headings, lists, paragraphs). */
+function renderMarkdown(md) {
+  const lines = md.split("\n");
+  let html = "", inUl = false, inOl = false;
+
+  function closeLists() {
+    if (inUl) { html += "</ul>"; inUl = false; }
+    if (inOl) { html += "</ol>"; inOl = false; }
+  }
+
+  lines.forEach(function(line) {
+    const t = line.trim();
+    if (!t) { closeLists(); return; }
+
+    if (/^#{1,3}\s/.test(t)) {
+      closeLists();
+      html += `<h2>${escHtml(t.replace(/^#{1,3}\s+/, ""))}</h2>`;
+      return;
+    }
+    if (/^[-*•]\s/.test(t)) {
+      if (!inUl) { closeLists(); html += "<ul>"; inUl = true; }
+      html += `<li>${inlineMarkdown(t.replace(/^[-*•]\s+/, ""))}</li>`;
+      return;
+    }
+    if (/^\d+\.\s/.test(t)) {
+      if (!inOl) { closeLists(); html += "<ol>"; inOl = true; }
+      html += `<li>${inlineMarkdown(t.replace(/^\d+\.\s+/, ""))}</li>`;
+      return;
+    }
+    closeLists();
+    html += `<p>${inlineMarkdown(t)}</p>`;
+  });
+
+  closeLists();
+  return html;
+}
+
+/** Parse a Markdown table string into an HTML <table>. */
+function renderMarkdownTable(md) {
+  const lines = md.split("\n").filter(l => l.trim().startsWith("|"));
+  if (lines.length < 2) return `<div class="text-muted small">No table data found.</div>`;
+
+  let html = '<table class="table table-bordered table-sm"><thead><tr>';
+
+  // Header row
+  const headers = lines[0].split("|").filter((_, i, a) => i > 0 && i < a.length - 1);
+  headers.forEach(h => { html += `<th>${escHtml(h.trim())}</th>`; });
+  html += "</tr></thead><tbody>";
+
+  // Data rows (skip separator line at index 1)
+  for (let i = 2; i < lines.length; i++) {
+    const cells = lines[i].split("|").filter((_, j, a) => j > 0 && j < a.length - 1);
+    if (!cells.length) continue;
+    html += "<tr>";
+    cells.forEach(c => { html += `<td>${inlineMarkdown(c.trim())}</td>`; });
+    html += "</tr>";
+  }
+
+  html += "</tbody></table>";
+  return html;
+}
+
+
+/* =========================================================================
+   Generic fetch helper — calls a POST endpoint, returns parsed JSON
+   ========================================================================= */
+async function callTool(endpoint, btnId, spinnerId, iconId, alertId, alertMsgId, onSuccess) {
+  setAlert(alertId, alertMsgId, "", false);
+  setLoading(btnId, spinnerId, iconId, true);
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const data = await resp.json();
+
+    if (!data.success) {
+      setAlert(alertId, alertMsgId, data.error || "Generation failed. Please try again.", true);
+      return;
+    }
+
+    onSuccess(data.content);
+
+  } catch (err) {
+    setAlert(alertId, alertMsgId, "A network error occurred. Please check your connection.", true);
+    console.error(endpoint, err);
+  } finally {
+    setLoading(btnId, spinnerId, iconId, false);
+  }
+}
+
+
+/* =========================================================================
+   Flashcard parser & renderer → Bootstrap Accordion
+   =========================================================================
+   Expected input format (one block per card):
+     1.
+     Q: question text
+     A: answer text
+   ========================================================================= */
+
+   function parseFlashcards(raw) {
+
+    const cards = [];
+
+    const blocks = raw.split(/\n(?=\d+\.\s*Q:)/);
+
+    blocks.forEach(block => {
+
+        const q = block.match(/Q:\s*(.+)/i);
+        const a = block.match(/A:\s*([\s\S]*)/i);
+
+        if (q && a) {
+
+            cards.push({
+                q: q[1].trim(),
+                a: a[1].trim()
+            });
+
+        }
+
+    });
+
+    return cards.slice(0,5);
+
+}
+
+function renderFlashcards(raw) {
+
+  const cards = parseFlashcards(raw);
+
+  const container = document.getElementById("flashcardAccordion");
+
+  container.innerHTML = "";
+
+  if (!cards.length) {
+
+      container.innerHTML = `
+          <p class="text-muted small">
+              Could not parse flashcards.
+          </p>
+      `;
+
+      return;
+
+  }
+
+  cards.slice(0,5).forEach(function(card, i) {
+    console.log(card);
+
+    const bodyId = `fc-body-${i}`;
+
+    container.innerHTML += `
+    <div class="accordion-item border-0 mb-2 rounded-3 overflow-hidden shadow-sm">
+
+        <h2 class="accordion-header">
+
+            <button class="accordion-button collapsed fw-600 fc-question"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#${bodyId}"
+                    aria-expanded="false">
+
+                <span class="badge bg-primary me-2">${i+1}</span>
+
+                ${escHtml(card.q)}
+
+            </button>
+
+        </h2>
+
+        <div id="${bodyId}"
+              class="accordion-collapse collapse"
+              data-bs-parent="#flashcardAccordion">
+
+            <div class="accordion-body">
+
+                ${escHtml(card.a).replace(/\n/g,"<br>")}
+
+            </div>
+
+        </div>
+
+    </div>`;
+
+  });
+
+}
+
+/* =========================================================================
+   MCQ parser & renderer → Bootstrap Cards
+   =========================================================================
+   Expected format per question:
+     Q1: question
+     A) option
+     B) option
+     C) option
+     D) option
+     Answer: B
+     Explanation: text
+   ========================================================================= */
+function parseMcqs(raw) {
+  const questions = [];
+  // Split on Q1:, Q2:, etc.
+  const blocks = raw.split(/(?=Q\d+:)/i).filter(b => b.trim());
+
+  blocks.forEach(function(block) {
+    const qMatch  = block.match(/Q\d+:\s*(.+)/i);
+    const aOpt    = block.match(/A\)\s*(.+)/i);
+    const bOpt    = block.match(/B\)\s*(.+)/i);
+    const cOpt    = block.match(/C\)\s*(.+)/i);
+    const dOpt    = block.match(/D\)\s*(.+)/i);
+    const ans     = block.match(/Answer:\s*([ABCD])/i);
+    const exp     = block.match(/Explanation:\s*(.+)/i);
+
+    if (qMatch && aOpt && bOpt && cOpt && dOpt && ans) {
+      questions.push({
+        q:       qMatch[1].trim(),
+        opts:    {
+          A: aOpt[1].trim(),
+          B: bOpt[1].trim(),
+          C: cOpt[1].trim(),
+          D: dOpt[1].trim(),
+        },
+        answer:  ans[1].toUpperCase(),
+        explain: exp ? exp[1].trim() : "",
+      });
+    }
+  });
+
+  return questions;
+}
+
+function renderMcqs(raw) {
+  const questions = parseMcqs(raw);
+  const container = document.getElementById("mcqContainer");
+  container.innerHTML = "";
+
+  if (!questions.length) {
+    container.innerHTML = `<p class="text-muted small">Could not parse MCQs. Raw output:<br><pre class="bg-light p-2 rounded small">${escHtml(raw)}</pre></p>`;
+    return;
+  }
+
+  questions.forEach(function(q, i) {
+    let optsHtml = "";
+    ["A", "B", "C", "D"].forEach(function(letter) {
+      const isCorrect = letter === q.answer;
+      optsHtml += `
+        <div class="mcq-option ${isCorrect ? "correct" : ""}">
+          <span class="badge ${isCorrect ? "bg-success" : "bg-secondary"} me-2">${letter}</span>
+          ${escHtml(q.opts[letter])}
+          ${isCorrect ? ' <i class="bi bi-check-circle-fill text-success ms-1"></i>' : ""}
+        </div>`;
+    });
+
+    container.innerHTML += `
+      <div class="mcq-card">
+        <div class="mcq-header">
+          <span class="badge bg-success me-2">${i + 1}</span>${escHtml(q.q)}
+        </div>
+        <div class="mcq-body">
+          ${optsHtml}
+          ${q.explain ? `<div class="mcq-explanation"><i class="bi bi-info-circle me-1"></i>${escHtml(q.explain)}</div>` : ""}
+        </div>
+      </div>`;
+  });
+}
+
+
+/* =========================================================================
+   Tool button wiring
+   ========================================================================= */
+
+// ── Flashcards ──────────────────────────────────────────────────────────────
+document.getElementById("btnFlashcards").addEventListener("click", function () {
+  callTool("/tools/flashcards", "btnFlashcards", "fcSpinner", "fcIcon", "fcAlert", "fcAlertMsg",
+    function(content) {
+      renderFlashcards(content);
+      showSection("fcOutput");
+      document.getElementById("fcOutput").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  );
+});
+
+// ── MCQs ─────────────────────────────────────────────────────────────────────
+document.getElementById("btnMcqs").addEventListener("click", function () {
+  callTool("/tools/mcqs", "btnMcqs", "mcqSpinner", "mcqIcon", "mcqAlert", "mcqAlertMsg",
+    function(content) {
+      renderMcqs(content);
+      showSection("mcqOutput");
+      document.getElementById("mcqOutput").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  );
+});
+
+// ── Study Notes ───────────────────────────────────────────────────────────────
+document.getElementById("btnNotes").addEventListener("click", function () {
+  callTool("/tools/notes", "btnNotes", "notesSpinner", "notesIcon", "notesAlert", "notesAlertMsg",
+    function(content) {
+      document.getElementById("notesContent").innerHTML = renderMarkdown(content);
+      showSection("notesOutput");
+      document.getElementById("notesOutput").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  );
+});
+
+// ── Definitions ──────────────────────────────────────────────────────────────
+document.getElementById("btnDefs").addEventListener("click", function () {
+  callTool("/tools/definitions", "btnDefs", "defsSpinner", "defsIcon", "defsAlert", "defsAlertMsg",
+    function(content) {
+      // Check if Granite returned a Markdown table; if so, render as HTML table
+      if (content.includes("|---") || content.includes("| ---")) {
+        document.getElementById("defsContent").innerHTML = renderMarkdownTable(content);
+      } else {
+        // Fallback: render as regular markdown
+        document.getElementById("defsContent").innerHTML = renderMarkdown(content);
+      }
+      showSection("defsOutput");
+      document.getElementById("defsOutput").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  );
+});
+
+
+/* =========================================================================
+   Download buttons
+   ========================================================================= */
+document.querySelectorAll(".btn-download").forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    const type = btn.dataset.type;
+    const fmt  = btn.dataset.fmt;
+
+    setAlert("downloadAlert", "downloadAlertMsg", "", false);
+
+    // Trigger file download via a hidden anchor pointing to the download route
+    const url = `/tools/download?type=${encodeURIComponent(type)}&fmt=${encodeURIComponent(fmt)}`;
+
+    // Use fetch to check for errors before navigating
+    fetch(url)
+      .then(function(resp) {
+        if (!resp.ok) {
+          return resp.json().then(function(data) {
+            setAlert("downloadAlert", "downloadAlertMsg",
+              data.error || "Download failed. Please generate this content first.", true);
+          });
+        } else {
+          // Trigger browser download
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+      })
+      .catch(function() {
+        setAlert("downloadAlert", "downloadAlertMsg",
+          "A network error occurred. Please try again.", true);
+      });
+  });
+});
+
+</script>
+{% endblock %}

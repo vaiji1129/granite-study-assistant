@@ -96,14 +96,16 @@
           </li>
 
           <li class="nav-item">
-            <a class="nav-link" href="#">
+            <a class="nav-link {% if request.blueprint == 'pdf' %}active{% endif %}"
+               href="{{ url_for('pdf.index') }}">
               <i class="bi bi-file-earmark-pdf me-1"></i>PDF
             </a>
           </li>
 
           <li class="nav-item">
-            <a class="nav-link" href="#">
-              <i class="bi bi-chat-dots me-1"></i>AI Chat
+            <a class="nav-link {% if request.blueprint == 'tools' %}active{% endif %}"
+               href="{{ url_for('tools.index') }}">
+              <i class="bi bi-lightning me-1"></i>Study Tools
             </a>
           </li>
 
@@ -168,10 +170,10 @@
         <div class="col-lg-4">
           <h6 class="text-uppercase text-muted fw-600 mb-3 letter-spacing-1">Features</h6>
           <ul class="list-unstyled footer-links">
-            <li><a href="#"><i class="bi bi-youtube me-2"></i>YouTube Learning</a></li>
-            <li><a href="#"><i class="bi bi-file-earmark-pdf me-2"></i>PDF Learning</a></li>
-            <li><a href="#"><i class="bi bi-chat-dots me-2"></i>AI Chat</a></li>
-            <li><a href="#"><i class="bi bi-card-list me-2"></i>Flashcards &amp; Quiz</a></li>
+            <li><a href="{{ url_for('youtube.index') }}"><i class="bi bi-youtube me-2"></i>YouTube Learning</a></li>
+            <li><a href="{{ url_for('pdf.index') }}"><i class="bi bi-file-earmark-pdf me-2"></i>PDF Learning</a></li>
+            <li><a href="{{ url_for('tools.index') }}"><i class="bi bi-card-list me-2"></i>Study Tools</a></li>
+            <li><a href="{{ url_for('main.about') }}"><i class="bi bi-info-circle me-2"></i>About</a></li>
           </ul>
         </div>
 
@@ -213,11 +215,13 @@
   <!-- ================================================================== -->
   <!-- Bootstrap 5 JS Bundle (includes Popper)                             -->
   <!-- ================================================================== -->
-  <script
+  <!--<script
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmWqDnMfnVydK+B3e3w3GRGLs3s8"
     crossorigin="anonymous"
-  ></script>
+  ></script> -->
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- Custom JS -->
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
