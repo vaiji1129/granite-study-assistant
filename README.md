@@ -10,6 +10,13 @@ Granite Study Assistant is a production-ready Flask web application that helps s
 
 ---
 
+## Live Demo
+
+🌐 Render Deployment:
+https://granite-study-assistant.onrender.com
+
+> **Note:** The application is fully functional when run locally. The YouTube transcript feature may have limited functionality on the deployed version because some cloud hosting providers (including Render) can have their IP addresses restricted by YouTube, preventing transcript retrieval. This limitation is external to the application and does not affect local execution.
+
 ## Features
 
 | Feature | Description | Status |
@@ -29,11 +36,15 @@ Granite Study Assistant is a production-ready Flask web application that helps s
 | Technology | Purpose |
 |---|---|
 | **IBM Watsonx.ai** | AI inference platform |
-| **IBM Granite (`ibm/granite-3-8b-instruct`)** | Large language model for all AI features |
+| **IBM Granite (`meta-llama/llama-3-3-70b-instruct`)** | Foundation model used for summarization, Q&A, and study tool generation |
 | **IBM Cloud API Key** | Authentication |
 | **IBM Watsonx Project ID** | Project scoping for model access |
 
 ---
+
+## System Architecture
+
+![System Architecture](docs/Architecture.png)
 
 ## Folder Structure
 
@@ -157,15 +168,20 @@ IBM_WATSONX_URL=https://us-south.ml.cloud.ibm.com
 
 ---
 
-## How to Run
-
-### Development server
+## Run Locally
 
 ```bash
-python app.py
-```
+git clone <repository-url>
 
-Application runs at **http://localhost:5000**
+cd Granite-Study-Assistant
+
+python -m venv venv
+
+venv\Scripts\activate
+
+pip install -r requirements.txt
+
+python app.py
 
 ### Production server (Gunicorn)
 
@@ -212,16 +228,27 @@ web: gunicorn -w 2 -b 0.0.0.0:$PORT app:app
 
 ## Screenshots
 
-> _Screenshots will be added after UI finalisation._
+### Home Page
 
-| Page | Description |
-|---|---|
-| `/` | Homepage with feature cards |
-| `/youtube/` | YouTube Learning Assistant |
-| `/pdf/` | PDF Learning Assistant |
-| `/tools/` | AI Study Tools dashboard |
+![Home](docs/screen_shots/home_page/home1.png)
+
+### YouTube Learning
+
+![YouTube](docs/screen_shots/youtube_page/youtube1.png)
+
+### PDF Learning
+
+![PDF](docs/screen_shots/pdf_learning_page/pdf_learning1.png)
+
+### AI Study Tools
+
+![Study Tools](docs/screen_shots/study_tools_page/study_tool1.png)
 
 ---
+
+## Documentation
+
+- 📊 Project Presentation: [ProjectPresentation.pptx](docs/ProjectPresentation.pptx)
 
 ## License
 
